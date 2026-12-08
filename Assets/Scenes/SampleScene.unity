@@ -445,6 +445,8 @@ GameObject:
   - component: {fileID: 863526241}
   - component: {fileID: 863526245}
   - component: {fileID: 863526246}
+  - component: {fileID: 863526247}
+  - component: {fileID: 863526248}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -611,7 +613,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eab7d65864b794ff1b673c5b530df8d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  speed: 5
+  moveSpeed: 5
+  canMove: 1
+  canAttack: 1
 --- !u!95 &863526246
 Animator:
   serializedVersion: 7
@@ -634,6 +638,30 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &863526247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863526240}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44b950182ca824b8b9f2df1977817f6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimator
+--- !u!114 &863526248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863526240}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 754d0399a4d9c4fbdb03253d4e664798, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStateMachine
 --- !u!1 &1359334378
 GameObject:
   m_ObjectHideFlags: 0
@@ -848,16 +876,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a013fc08e0a9418382483f5f00edab0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyChase
-  player: {fileID: 863526244}
   waypoints:
   - {fileID: 1456736648}
   - {fileID: 1359334380}
   - {fileID: 468878795}
-  patrolSpeed: 1
-  waypointReach: 0.1
-  chaseSpeed: 4
+  waypointReachDistance: 0.15
+  target: {fileID: 863526244}
+  patrolSpeed: 2
+  chaseSpeed: 3.5
   detectionRadius: 3
   loseRadius: 5
+  stopDistance: 1.1
+  canMove: 1
+  canAttack: 1
 --- !u!50 &1994350312
 Rigidbody2D:
   serializedVersion: 5

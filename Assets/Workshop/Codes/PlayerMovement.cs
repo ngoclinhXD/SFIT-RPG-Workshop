@@ -1,43 +1,50 @@
+using System;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    public float speed = 5f;
-    
-    Rigidbody2D rb;
-    Animator animator;
-    Vector2 input;
-    bool canMove = true;
-    bool canATK = true;
+    [Header("Movement")]
+    [SerializeField] private float moveSpeed = 5f;
+    public bool canMove = true;
+    public bool canAttack = true;
 
-    void Awake()
+    private Rigidbody2D rb;
+    private Vector2 input;
+    private Vector2 lastMoveDirection = Vector2.down;
+
+    // Animation
+    public Vector2 InputDirection => input;
+    public Vector2 LastMoveDirection => lastMoveDirection;
+    public bool IsMoving => input.sqrMagnitude > 0.01f;
+    
+    private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
     }
 
-    void Update()
+    private void Update()
     {
-        float x = 0f;
-        float y = 0f;
-
-        if (canMove){
-            if (Input.GetKey(KeyCode.A)) x -= 1f;
-            if (Input.GetKey(KeyCode.D)) x += 1f;
-            if (Input.GetKey(KeyCode.W)) y += 1f;
-            if (Input.GetKey(KeyCode.S)) y -= 1f;
+        if (canMove)
+        {
+            input = new Vector2(
+                Input.GetAxisRaw("Horizontal"), 
+                Input.GetAxisRaw("Vertical")
+                ).normalized;
         }
-        
-        input = new Vector2(x, y).normalized;
-        
-        animator.SetFloat("Speed", input.sqrMagnitude);
-        
-        if (Input.GetKey(KeyCode.J) && canATK) animator.SetTrigger("Attack");
+        else
+        {
+            input = Vector2.zero;
+        }
+
+        if (IsMoving)
+        {
+            lastMoveDirection = input;
+        }
     }
 
-    void FixedUpdate()
+    private void FixedUpdate()
     {
-        rb.linearVelocity = input * speed;
+        rb.linearVelocity = input * moveSpeed;
     }
     
     public void AttackStart() => canMove = false;
@@ -46,7 +53,7 @@ public class PlayerMovement : MonoBehaviour
     public void Die()
     {
         canMove = false;
-        canATK = false;
-        animator.SetTrigger("Dead");
+        canAttack = false;
+        input = Vector2.zero;
     }
 }

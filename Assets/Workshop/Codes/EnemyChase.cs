@@ -3,30 +3,55 @@ using UnityEngine;
 
 public class EnemyChase : MonoBehaviour
 {
-    enum State { Patrol, Chase }
-    State state = State.Patrol;
+    public enum State { Patrol, Chase }
     
-    [Header("Target")]
-    public Transform player;
+    [Header("Patrol Waypoints")]
+    [SerializeField] private Transform[] waypoints;
+    [SerializeField] private float waypointReachDistance = 0.15f;
     
-    [Header("Patrol")]
-    public Transform[] waypoints;
-    public float patrolSpeed = 1f;
-    public float waypointReach = 0.1f;
+    [Header("Detection & Movement")]
+    [SerializeField] private Transform target;
+    [SerializeField] private float patrolSpeed = 2f;
+    [SerializeField] private float chaseSpeed = 3.5f;
+    [SerializeField] private float detectionRadius = 3f;
+    [SerializeField] private float loseRadius = 5f;
+    [SerializeField] private float stopDistance = 1.1f;
     
-    [Header("Chase")]
-    public float chaseSpeed = 2.5f;
-    public float detectionRadius = 2f;
-    public float loseRadius = 3f;
+    [Header("Combat Flags")]
+    public bool canMove = true;
+    public bool canAttack = true;
 
-    int index;
-    Rigidbody2D rb;
-    
-    void Awake() => rb = GetComponent<Rigidbody2D>();
+    private Rigidbody2D rb;
+    private State state = State.Patrol;
+    private int currentWaypointIndex = 0;
 
-    void FixedUpdate()
+    private Vector2 moveDirection;
+    private Vector2 lastMoveDirection;
+
+    public Vector2 LastMoveDirection => lastMoveDirection;
+    public bool IsMoving => moveDirection.sqrMagnitude > 0.01f;
+    public bool IsInAttackRange { get; private set; }
+
+    private void Awake()
     {
-        float distance = Vector2.Distance(player.position, transform.position);
+        rb = GetComponent<Rigidbody2D>();
+        if (target == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if  (player != null) target = player.transform;
+        }
+    }
+
+    private void Update()
+    {
+        if (target == null || !canMove)
+        {
+            moveDirection = Vector2.zero;
+            IsInAttackRange = false;
+            return;
+        }
+        
+        float distance = Vector2.Distance(transform.position, target.position);
 
         switch (state)
         {
@@ -35,36 +60,66 @@ public class EnemyChase : MonoBehaviour
                 if (distance < detectionRadius) state = State.Chase;
                 break;
             case State.Chase:
-                DoChase();
-                if (distance < loseRadius) state = State.Patrol;
+                DoChase(distance);
+                if (distance > loseRadius)
+                {
+                    state = State.Patrol;
+                    IsInAttackRange = false;
+                }
                 break;
+        }
+        
+        if (IsMoving) lastMoveDirection = moveDirection;
+    }
+
+    private void DoPatrol()
+    {
+        IsInAttackRange = false;
+        if (waypoints == null || waypoints.Length == 0)
+        {
+            moveDirection = Vector2.zero;
+            return;
+        }
+        
+        Transform waypoint = waypoints[currentWaypointIndex];
+        Vector2 toWaypoint = waypoint.position - transform.position;
+
+        if (toWaypoint.magnitude <= waypointReachDistance)
+        {
+            currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
+            moveDirection = Vector2.zero;
+        }
+        else
+        {
+            moveDirection = toWaypoint.normalized;
         }
     }
 
-    void DoPatrol()
+    private void DoChase(float distance)
     {
-        if (waypoints.Length == 0) {rb.linearVelocity = Vector2.zero; return;}
-
-        Vector2 target = waypoints[index].position;
-        Vector2 direction = (target - (Vector2)transform.position);
-        
-        if (direction.magnitude < waypointReach) 
-            index = (index + 1) % waypoints.Length;
-        
-        rb.linearVelocity = direction.normalized * patrolSpeed;
+        if (distance > stopDistance)
+        {
+            moveDirection = (target.position - transform.position).normalized;
+            IsInAttackRange = false;
+        }
+        else
+        {
+            moveDirection = Vector2.zero;
+            IsInAttackRange = canAttack;
+        }
     }
 
-    void DoChase()
+    private void FixedUpdate()
     {
-        Vector2 distance = (player.position - transform.position).normalized;
-        rb.linearVelocity = distance * chaseSpeed;
+        float speed = (state == State.Chase) ? chaseSpeed : patrolSpeed;
+        rb.linearVelocity = moveDirection * speed;
     }
 
-    private void OnDrawGizmosSelected()
+    public void Die()
     {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, detectionRadius);
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, loseRadius);
+        canMove = false;
+        canAttack = false;
+        moveDirection = Vector2.zero;
+        IsInAttackRange = false;
     }
 }
